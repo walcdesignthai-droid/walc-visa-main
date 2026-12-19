@@ -1,5 +1,5 @@
 /**
- * lib/concierge/gemini-client.ts — v4.0
+ * lib/concierge/gemini-client.ts — v5.0 (gemini-helium / thinkingLevel 指定)
  * ----------------------------------------------------------------------------
  * 修正履歴:
  *   v3.0 (2026-05-26) — WALC DESIGN の本番稼働実装に完全同期。
@@ -11,10 +11,10 @@
  * ----------------------------------------------------------------------------
  */
 
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { ConciergeMessage } from "./types";
 
-const MODEL = "gemini-3.8-flash";
+const MODEL = process.env.CONCIERGE_GEMINI_MODEL ?? "gemini-helium";
 const MAX_OUTPUT_TOKENS = 2048;
 const INPUT_LIMIT = 4000;
 
@@ -43,15 +43,27 @@ export interface ConciergeGenerateOptions {
 	messages: ConciergeMessage[];
 	maxOutputTokens?: number;
 	gatewayToken?: string;
+	/** gemini-helium の思考レベル。LINE 返信は low、既定は low */
+	thinkingLevel?: GeminiThinkingLevel;
 }
+
+export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high";
+
+const THINKING_LEVELS: Record<GeminiThinkingLevel, ThinkingLevel> = {
+	minimal: ThinkingLevel.MINIMAL,
+	low: ThinkingLevel.LOW,
+	medium: ThinkingLevel.MEDIUM,
+	high: ThinkingLevel.HIGH,
+};
 
 function buildConfig(options: ConciergeGenerateOptions) {
 	return {
 		systemInstruction: options.systemPrompt,
 		maxOutputTokens: options.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
 		temperature: 0.7,
-		// thinkingConfig は明示設定しない (WALC DESIGN 仕様)
-		// → Gemini 3.5 Flash では thinking 予算は別枠で maxOutputTokens を消費しない
+		thinkingConfig: {
+			thinkingLevel: THINKING_LEVELS[options.thinkingLevel ?? "low"],
+		},
 	};
 }
 

@@ -31,6 +31,8 @@ import {
 	buildCustomerContext,
 	getOrCreateCustomerByLine,
 	listApplicationsByCustomer,
+	listRecentMessagesByCustomer,
+	recordMessage,
 } from "@/lib/crm/client";
 import {
 	getLineProfile,
@@ -43,6 +45,7 @@ import {
 import { ctaToFlexMessage } from "@/lib/line/flex-cta";
 import { getLineModeFull } from "@/lib/line/mode-store";
 import { handlePostback } from "@/lib/line/postback-handler";
+import { buildThreadHistory } from "@/lib/line/thread-history";
 import { getDtvPublicContent } from "@/lib/walc-data/public-content";
 
 export const runtime = "nodejs";
@@ -66,7 +69,7 @@ interface LineEvent {
 	type: string;
 	replyToken?: string;
 	source?: { userId?: string; type?: string };
-	message?: { type: string; text?: string };
+	message?: { type: string; text?: string; id?: string };
 	postback?: { data?: string };
 	timestamp?: number;
 }
@@ -76,6 +79,7 @@ interface ProcessedInput {
 	replyToken: string;
 	userId?: string;
 	userText?: string;
+	lineMessageId?: string;
 	postbackData?: string;
 	unsupportedReason?: string;
 }
@@ -101,6 +105,7 @@ function parseBody(body: unknown): ProcessedInput | { error: string } {
 					replyToken,
 					userId,
 					userText: event.message.text,
+					lineMessageId: event.message.id,
 				};
 			}
 			return {
@@ -209,6 +214,7 @@ export async function POST(req: NextRequest) {
 			replyToken: parsed.replyToken,
 			userText: parsed.userText,
 			userId: parsed.userId,
+			lineMessageId: parsed.lineMessageId,
 		}),
 	);
 	return NextResponse.json({ ok: true, queued: "message" });
@@ -218,10 +224,11 @@ interface AiReplyInput {
 	replyToken: string;
 	userText: string;
 	userId?: string;
+	lineMessageId?: string;
 }
 
 async function processAiReply(input: AiReplyInput): Promise<void> {
-	const { replyToken, userText, userId } = input;
+	const { replyToken, userText, userId, lineMessageId } = input;
 	const t0 = Date.now();
 
 	try {
@@ -287,6 +294,8 @@ async function processAiReply(input: AiReplyInput): Promise<void> {
 		}
 
 		let customerContext: string | undefined;
+		let customerId: string | undefined;
+		let history = buildThreadHistory([], userText);
 		const tCrm0 = Date.now();
 		try {
 			if (userId) {
@@ -295,8 +304,13 @@ async function processAiReply(input: AiReplyInput): Promise<void> {
 					profile?.displayName,
 				);
 				if (customer) {
-					const apps = await listApplicationsByCustomer(customer.id);
-					customerContext = buildCustomerContext(customer, apps);
+					customerId = customer.id;
+					const [apps, recent] = await Promise.all([
+						listApplicationsByCustomer(customer.id),
+						listRecentMessagesByCustomer(customer.id),
+					]);
+					history = buildThreadHistory(recent, userText, lineMessageId);
+					customerContext = `${buildCustomerContext(customer, apps)}\n会話の経過: ${history.threadSummary}`;
 				}
 			}
 		} catch (e) {
@@ -322,6 +336,24 @@ async function processAiReply(input: AiReplyInput): Promise<void> {
 
 		const tSend0 = Date.now();
 		const sendResult = await replyOrPush({ replyToken, userId, messages });
+		if (customerId) {
+			// 次回の履歴に残す。失敗しても返信自体は成功扱い
+			await Promise.all([
+				recordMessage({
+					customerId,
+					direction: "in",
+					authorType: "customer",
+					body: userText,
+					lineMessageId,
+				}),
+				recordMessage({
+					customerId,
+					direction: "out",
+					authorType: "ai",
+					body: parsed.text,
+				}),
+			]).catch((e) => console.warn("[ai-reply] history record skip:", e));
+		}
 		console.log(
 			`[ai-reply] send via ${sendResult.method} ${Date.now() - tSend0}ms ok=${sendResult.ok} (total=${Date.now() - t0}ms)`,
 		);
