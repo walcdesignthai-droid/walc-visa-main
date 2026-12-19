@@ -17,8 +17,8 @@ importers:
   .:
     dependencies:
       '@google/genai':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^3.12.0
+        version: 3.12.0
       '@line/liff':
         specifier: ^2.29.1
         version: 2.29.1
@@ -164,9 +164,9 @@ packages:
   '@emnapi/wasi-threads@1.2.1':
     resolution: {integrity: sha512-uTII7OYF+/Mes/MrcIOYp5yOtSMLBWSIoLPpcgwipoiKbli6k322tcoFsxoIIxPDqW01SQGAgko4EzZi2BNv2w==}
 
-  '@google/genai@2.6.0':
-    resolution: {integrity: sha512-HjoW3mPuEn7pnuKABJl9VbDoWDSF4nbwYKYvYYor7YjPeDxrrBxHzu2d1Prcd+BAuC4w+85UP6y7ZdcrQAoO7g==}
-    engines: {node: '>=20.0.0'}
+  '@google/genai@3.12.0':
+    resolution: {integrity: sha512-q3R6b2ROsL2NBT+JJkYwGdLPgrdozU9JX7qZXBfjwKWX6M6+zLI7P37etxrbR9EIHOo9UR0+kVyrIrPUq/virg==}
+    engines: {node: '>=22.0.0'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.25.2
     peerDependenciesMeta:
@@ -1749,7 +1749,7 @@ snapshots:
       tslib: 2.8.1
     optional: true
 
-  '@google/genai@2.6.0':
+  '@google/genai@3.12.0':
     dependencies:
       google-auth-library: 10.6.2
       p-retry: 4.6.2

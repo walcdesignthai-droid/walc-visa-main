@@ -16,7 +16,7 @@
 		"prebuild": "node scripts/build-knowledge.mjs"
 	},
 	"dependencies": {
-		"@google/genai": "^2.6.0",
+		"@google/genai": "^3.12.0",
 		"@line/liff": "^2.29.1",
 		"@radix-ui/react-slot": "^1.2.4",
 		"@supabase/supabase-js": "^2.106.1",

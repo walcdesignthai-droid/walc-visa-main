@@ -142,6 +142,61 @@ export async function listApplicationsByCustomer(
 }
 
 /* ============================================================================
+ * メッセージ履歴 API (LINE 返信の直近履歴用)
+ * ========================================================================== */
+
+export interface CrmMessage {
+	id: string;
+	direction: "in" | "out";
+	author_type: "customer" | "staff" | "ai" | "system";
+	body: string;
+	line_message_id?: string | null;
+	created_at: string;
+}
+
+/** 顧客の直近メッセージ (新しい順)。人の返信 (staff) も含む */
+export async function listRecentMessagesByCustomer(
+	customerId: string,
+	limit = 11,
+): Promise<CrmMessage[]> {
+	if (!customerId) return [];
+	const res = await fetch(
+		`${BASE_URL}/api/v1/customers/${customerId}/messages?limit=${limit}`,
+		{ headers: headers() },
+	);
+	if (!res.ok) {
+		console.error("CRM messages failed:", res.status);
+		return [];
+	}
+	const json = (await res.json()) as { data?: CrmMessage[] };
+	return json.data ?? [];
+}
+
+/** 受信/AI 返信を履歴へ記録。line_message_id 重複は CRM 側で冪等 */
+export async function recordMessage(input: {
+	customerId: string;
+	direction: "in" | "out";
+	authorType: "customer" | "ai";
+	body: string;
+	lineMessageId?: string;
+}): Promise<void> {
+	const res = await fetch(`${BASE_URL}/api/v1/messages`, {
+		method: "POST",
+		headers: headers(),
+		body: JSON.stringify({
+			customer_id: input.customerId,
+			direction: input.direction,
+			channel: "line",
+			author_type: input.authorType,
+			body: input.body,
+			line_message_id: input.lineMessageId ?? null,
+			handling_status: "resolved",
+		}),
+	});
+	if (!res.ok) console.error("CRM record message failed:", res.status);
+}
+
+/* ============================================================================
  * ステータスの顧客向け日本語マッピング
  * ========================================================================== */
 
