@@ -15,6 +15,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlogCover } from "@/components/blog/BlogCover";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { DTV_GUIDE_LINKS } from "@/lib/blog/dtv-guide-links";
 import {
 	articleCategory,
 	CATEGORY_LABEL,
@@ -354,6 +355,26 @@ export default async function ArticlePage({
 										</div>
 									))}
 								</dl>
+							</section>
+						)}
+
+						{/* DTV 専門サイトの解説ページ */}
+						{DTV_GUIDE_LINKS[article.slug] && (
+							<section id="dtv-guides">
+								<h2 className={H2}>DTV 申請の詳しい解説</h2>
+								<ul className="mt-4 space-y-2.5">
+									{DTV_GUIDE_LINKS[article.slug].map((link) => (
+										<li key={link.href}>
+											<a
+												href={link.href}
+												className="inline-flex items-start gap-2.5 leading-relaxed text-[var(--vb-body)] underline underline-offset-4"
+											>
+												<ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--vb-gold-text)]" />
+												{link.label}
+											</a>
+										</li>
+									))}
+								</ul>
 							</section>
 						)}
 
