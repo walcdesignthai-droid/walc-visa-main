@@ -18,7 +18,7 @@ import { getDtvPublicContent } from "@/lib/walc-data/public-content";
 export async function TrustStrip() {
 	const content = await getDtvPublicContent();
 	const items = [
-		{ Icon: MapPin, value: "6 年", label: "バンコク現地法人運営" },
+		{ Icon: MapPin, value: "2021年", label: "バンコクで法人設立" },
 		{
 			Icon: CheckCircle2,
 			value: content.trackRecord.display,
